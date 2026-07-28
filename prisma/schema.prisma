@@ -1,0 +1,422 @@
+// Prisma schema — Phần mềm kế toán DNSN theo Thông tư 58/2026/TT-BTC
+// Phase 1: multi-tenant foundation (User, Organization, Membership, FiscalYear)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships Membership[]
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  taxCode   String? // Mã số thuế
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships    Membership[]
+  fiscalYears    FiscalYear[]
+  inventoryItems InventoryItem[]
+  debtPartners   DebtPartner[]
+  fixedAssets    FixedAsset[]
+}
+
+enum MembershipRole {
+  OWNER // Chủ sở hữu / quản trị hệ thống của tổ chức
+  ACCOUNTANT // Kế toán / phụ trách kế toán
+  LEGAL_REP // Người đại diện theo pháp luật
+  VIEWER // Chỉ xem
+}
+
+model Membership {
+  id             String         @id @default(cuid())
+  userId         String
+  organizationId String
+  role           MembershipRole
+  createdAt      DateTime       @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+}
+
+// Phương pháp nộp thuế GTGT (Điều 4.1)
+enum VatMethod {
+  PERCENT_REVENUE // Theo tỷ lệ % trên doanh thu
+  DEDUCTION // Theo phương pháp khấu trừ
+}
+
+// Phương pháp nộp thuế TNDN (Điều 4.1)
+enum CitMethod {
+  PERCENT_REVENUE // Theo tỷ lệ % trên doanh thu
+  TAXABLE_INCOME // Trên thu nhập tính thuế
+}
+
+// Năm tài chính của một tổ chức. Tổ hợp (vatMethod, citMethod) quyết định
+// tổ chức thuộc trường hợp Điều 5/6/7/8 của Thông tư — xem src/lib/accounting-case.ts
+model FiscalYear {
+  id             String    @id @default(cuid())
+  organizationId String
+  label          String // Ví dụ: "2026"
+  startDate      DateTime
+  endDate        DateTime
+  vatMethod      VatMethod
+  citMethod      CitMethod
+  // Số dư nghĩa vụ thuế còn phải nộp đầu kỳ (nhập thủ công khi khởi tạo năm tài chính,
+  // hoặc khi chuyển đổi từ chế độ kế toán cũ theo Điều 11). Đơn vị: đồng.
+  openingVatPayable BigInt @default(0)
+  openingCitPayable BigInt @default(0)
+  // Thuế suất TNDN dùng cho Sổ chi tiết doanh thu, chi phí (S2b-DNSN, Điều 6/8):
+  // thuế TNDN = max(0, doanh thu - chi phí) * citRatePercent/100. Đơn giản hóa
+  // dùng 1 tỷ lệ chung cho cả năm tài chính thay vì theo từng hoạt động.
+  citRatePercent Float?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  revenueCategories RevenueCategory[]
+  revenueEntries    RevenueEntry[]
+  taxPayments       TaxPayment[]
+  cashVouchers      CashVoucher[]
+  cashOpeningBalances CashOpeningBalance[]
+  inventoryOpeningBalances InventoryOpeningBalance[]
+  inventoryVouchers InventoryVoucher[]
+  revenueExpenseEntries RevenueExpenseEntry[]
+  vatTransactions   VatTransaction[]
+  vatRefunds        VatRefund[]
+  debtEntries       DebtEntry[]
+  otherTaxEntries   OtherTaxEntry[]
+  equityOpeningBalances EquityOpeningBalance[]
+  equityEntries     EquityEntry[]
+
+  @@unique([organizationId, label])
+}
+
+// Nhóm hàng hóa, dịch vụ, ngành nghề có cùng tỷ lệ % tính thuế — dùng cho Sổ doanh thu
+// (S1/S2a/S3a-DNSN). Tuỳ theo trường hợp áp dụng (xem accounting-case.ts) mà chỉ một
+// hoặc cả hai tỷ lệ được nhập: Điều 5 dùng cả hai, Điều 6 chỉ vatRatePercent,
+// Điều 7 chỉ citRatePercent.
+model RevenueCategory {
+  id             String   @id @default(cuid())
+  fiscalYearId   String
+  name           String
+  vatRatePercent Float?
+  citRatePercent Float?
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  fiscalYear FiscalYear     @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  entries    RevenueEntry[]
+}
+
+// Một dòng ghi nhận doanh thu bán hàng hóa, dịch vụ. vatAmount/citAmount được tính
+// và lưu snapshot tại thời điểm tạo (theo tỷ lệ % của category lúc đó), để không bị
+// thay đổi hồi tố nếu tỷ lệ % của nhóm được sửa sau này.
+model RevenueEntry {
+  id           String   @id @default(cuid())
+  fiscalYearId String
+  categoryId   String
+  docNumber    String // số hiệu hóa đơn/chứng từ
+  docDate      DateTime
+  description  String
+  amount       BigInt
+  vatAmount    BigInt   @default(0)
+  citAmount    BigInt   @default(0)
+  createdAt    DateTime @default(now())
+
+  fiscalYear FiscalYear      @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  category   RevenueCategory @relation(fields: [categoryId], references: [id])
+}
+
+enum TaxType {
+  VAT
+  CIT
+}
+
+// Ghi nhận số thuế GTGT/TNDN đã nộp trong kỳ — dùng để tính số dư cuối kỳ trên
+// Sổ doanh thu (S2a/S3a) cùng với openingVatPayable/openingCitPayable.
+model TaxPayment {
+  id           String   @id @default(cuid())
+  fiscalYearId String
+  taxType      TaxType
+  date         DateTime
+  amount       BigInt
+  note         String?
+  createdAt    DateTime @default(now())
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
+
+enum CashVoucherType {
+  RECEIPT // Phiếu thu — Mẫu số 01-TT
+  PAYMENT // Phiếu chi — Mẫu số 02-TT
+}
+
+enum CashAccount {
+  CASH // Tiền mặt
+  BANK // Tiền gửi không kỳ hạn (tiền gửi để thanh toán)
+}
+
+// Số dư tiền đầu kỳ theo từng tài khoản (nhập thủ công khi khởi tạo năm tài chính,
+// hoặc khi chuyển đổi từ chế độ kế toán cũ theo Điều 11) — dùng cho Sổ chi tiết tiền
+// (S2d-DNSN) và Báo cáo tình hình tài chính (Mã 110), cùng vai trò với
+// InventoryOpeningBalance/EquityOpeningBalance.
+model CashOpeningBalance {
+  id           String      @id @default(cuid())
+  fiscalYearId String
+  account      CashAccount
+  amount       BigInt      @default(0)
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+
+  @@unique([fiscalYearId, account])
+}
+
+// Phiếu thu/phiếu chi — nguồn của Sổ chi tiết tiền (S2d-DNSN).
+model CashVoucher {
+  id            String          @id @default(cuid())
+  fiscalYearId  String
+  type          CashVoucherType
+  account       CashAccount
+  voucherNumber String
+  date          DateTime
+  counterparty  String // người nộp tiền / người nhận tiền
+  reason        String
+  amount        BigInt
+  note          String?
+  createdAt     DateTime        @default(now())
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+
+  @@unique([fiscalYearId, type, voucherNumber])
+}
+
+// Danh mục vật liệu, dụng cụ, sản phẩm, hàng hóa — thuộc tổ chức (không thuộc năm
+// tài chính) vì tồn kho tự nhiên chuyển tiếp qua các năm.
+model InventoryItem {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  unit           String // đơn vị tính
+  createdAt      DateTime @default(now())
+
+  organization    Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  openingBalances InventoryOpeningBalance[]
+  vouchers        InventoryVoucher[]
+}
+
+// Số dư đầu kỳ của một vật tư trong một năm tài chính cụ thể (nhập thủ công).
+model InventoryOpeningBalance {
+  id              String @id @default(cuid())
+  fiscalYearId    String
+  inventoryItemId String
+  quantity        Float  @default(0)
+  unitCost        Float  @default(0)
+
+  fiscalYear    FiscalYear    @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([fiscalYearId, inventoryItemId])
+}
+
+enum InventoryVoucherType {
+  IN // Phiếu nhập kho — Mẫu số 01-VT
+  OUT // Phiếu xuất kho — Mẫu số 02-VT
+}
+
+// Phiếu nhập/xuất kho — nguồn của Sổ chi tiết vật liệu, dụng cụ, sản phẩm, hàng hóa
+// (S2c-DNSN). Với phiếu xuất, unitCost/totalAmount được tính bình quân gia quyền
+// tại thời điểm tạo (xem src/lib/inventory.ts) và lưu snapshot, không tính lại
+// hồi tố khi có phiếu khác được thêm sau.
+model InventoryVoucher {
+  id              String               @id @default(cuid())
+  fiscalYearId    String
+  inventoryItemId String
+  type            InventoryVoucherType
+  voucherNumber   String
+  date            DateTime
+  quantity        Float
+  unitCost        Float
+  totalAmount     BigInt
+  note            String?
+  createdAt       DateTime             @default(now())
+
+  fiscalYear    FiscalYear    @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([fiscalYearId, type, voucherNumber])
+}
+
+// ===== Pha 3 =====
+
+enum RevenueExpenseEntryType {
+  REVENUE
+  EXPENSE
+}
+
+enum ExpenseCategory {
+  MATERIALS // a) Nguyên liệu, vật liệu, nhiên liệu, năng lượng, hàng hóa
+  LABOR // b) Tiền lương, tiền công, phụ cấp, bảo hiểm bắt buộc
+  DEPRECIATION // c) Khấu hao TSCĐ
+  PURCHASED_SERVICES // d) Dịch vụ mua ngoài (điện, nước, điện thoại, internet, vận chuyển, thuê tài sản, sửa chữa...)
+  INTEREST // đ) Lãi tiền vay
+  OTHER // e) Chi khác
+}
+
+// Sổ chi tiết doanh thu, chi phí (S2b-DNSN) — Điều 6 (bổ sung cho S2a) và Điều 8
+// (sổ doanh thu duy nhất). Là sổ nhập liệu độc lập, không tái dùng RevenueEntry.
+model RevenueExpenseEntry {
+  id              String                  @id @default(cuid())
+  fiscalYearId    String
+  type            RevenueExpenseEntryType
+  expenseCategory ExpenseCategory?
+  docNumber       String
+  docDate         DateTime
+  description     String
+  amount          BigInt
+  createdAt       DateTime                @default(now())
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
+
+enum VatDirection {
+  INPUT // Thuế GTGT đầu vào được khấu trừ
+  OUTPUT // Thuế GTGT đầu ra
+}
+
+// Sổ theo dõi nghĩa vụ thuế GTGT (S3b-DNSN) — Điều 7 và Điều 8 (phương pháp khấu trừ).
+model VatTransaction {
+  id           String       @id @default(cuid())
+  fiscalYearId String
+  direction    VatDirection
+  docNumber    String
+  docDate      DateTime
+  description  String
+  vatAmount    BigInt
+  createdAt    DateTime     @default(now())
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
+
+// Số thuế GTGT đã được hoàn trong kỳ — dùng cho S3b cùng với TaxPayment (đã nộp).
+model VatRefund {
+  id           String   @id @default(cuid())
+  fiscalYearId String
+  date         DateTime
+  amount       BigInt
+  note         String?
+  createdAt    DateTime @default(now())
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
+
+// Đối tượng công nợ (khách hàng/nhà cung cấp/khác) — thuộc tổ chức, như InventoryItem.
+model DebtPartner {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  address        String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  entries      DebtEntry[]
+}
+
+// Sổ chi tiết thanh toán công nợ (S4a-DNSN, Điều 9 — tùy chọn, mọi case).
+model DebtEntry {
+  id                  String   @id @default(cuid())
+  fiscalYearId        String
+  partnerId           String
+  docNumber           String
+  docDate             DateTime
+  description         String
+  receivableIncrease  BigInt   @default(0)
+  receivableCollected BigInt   @default(0)
+  payableIncrease     BigInt   @default(0)
+  payablePaid         BigInt   @default(0)
+  createdAt           DateTime @default(now())
+
+  fiscalYear FiscalYear  @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  partner    DebtPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+}
+
+// Tài sản cố định — thuộc tổ chức (khấu hao tính lũy kế qua nhiều năm tài chính).
+// Sổ tài sản cố định (S4b-DNSN, Điều 9 — tùy chọn, mọi case).
+model FixedAsset {
+  id                          String    @id @default(cuid())
+  organizationId              String
+  name                        String
+  putIntoUseDate              DateTime
+  originalCost                BigInt
+  annualDepreciationRatePercent Float
+  disposalDate                DateTime?
+  disposalReason              String?
+  createdAt                   DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+// Sổ theo dõi nghĩa vụ thuế khác (S4c-DNSN, Điều 9 — tùy chọn). Đơn giản hóa: 1 sổ
+// ghi nhận chung thay vì đúng cấu trúc nhiều cột theo từng sắc thuế của Thông tư.
+model OtherTaxEntry {
+  id           String   @id @default(cuid())
+  fiscalYearId String
+  date         DateTime
+  taxLabel     String // vd: Thuế xuất khẩu, Thuế tài nguyên,...
+  taxBase      BigInt?
+  amount       BigInt
+  note         String?
+  createdAt    DateTime @default(now())
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
+
+enum EquityAccountType {
+  OWNER_CONTRIBUTION // Vốn góp của chủ sở hữu
+  RETAINED_EARNINGS // Lợi nhuận sau thuế chưa phân phối
+  FUNDS // Các quỹ thuộc vốn chủ sở hữu
+}
+
+// Số dư đầu kỳ vốn chủ sở hữu theo từng loại, nhập thủ công mỗi năm tài chính.
+model EquityOpeningBalance {
+  id           String            @id @default(cuid())
+  fiscalYearId String
+  accountType  EquityAccountType
+  amount       BigInt            @default(0)
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+
+  @@unique([fiscalYearId, accountType])
+}
+
+// Sổ theo dõi vốn chủ sở hữu (S4d-DNSN, Điều 9 — tùy chọn, mọi case).
+model EquityEntry {
+  id           String            @id @default(cuid())
+  fiscalYearId String
+  accountType  EquityAccountType
+  docNumber    String?
+  docDate      DateTime
+  description  String
+  increase     BigInt            @default(0)
+  decrease     BigInt            @default(0)
+  createdAt    DateTime          @default(now())
+
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
