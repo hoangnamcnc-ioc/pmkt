@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AddMemberForm } from "@/components/organizations/add-member-form";
+import { BackLink } from "@/components/ui/back-link";
 import { MembershipRole } from "@/generated/prisma/enums";
 
 export default async function OrganizationDetailPage({
@@ -37,6 +38,7 @@ export default async function OrganizationDetailPage({
 
   return (
     <div className="space-y-8">
+      <BackLink href="/to-chuc" />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{membership.organization.name}</h1>

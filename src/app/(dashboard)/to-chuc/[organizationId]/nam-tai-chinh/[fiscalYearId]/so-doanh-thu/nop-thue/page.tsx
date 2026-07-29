@@ -3,6 +3,7 @@ import { requireFiscalYear } from "@/lib/fiscal-year";
 import { getObligationLedger } from "@/lib/tax-obligation";
 import { RecordTaxPaymentForm } from "@/components/revenue/record-tax-payment-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -29,9 +30,11 @@ export default async function TaxPaymentsPage({
   const taxType = caseConfig.article === 6 ? TaxType.VAT : TaxType.CIT;
   const taxLabel = taxType === TaxType.VAT ? "thuế GTGT" : "thuế TNDN";
   const ledger = await getObligationLedger(fiscalYearId, taxType);
+  const backHref = `/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}/so-doanh-thu`;
 
   return (
     <div className="space-y-6">
+      <BackLink href={backHref} />
       <h1 className="text-2xl font-semibold">Ghi nhận nộp {taxLabel}</h1>
 
       <Card>

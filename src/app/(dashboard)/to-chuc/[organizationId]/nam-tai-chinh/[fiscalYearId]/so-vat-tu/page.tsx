@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getInventoryLedger } from "@/lib/inventory";
 import { CreateInventoryItemForm } from "@/components/inventory/create-inventory-item-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -40,6 +41,7 @@ export default async function InventoryLedgerListPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}`} />
       <h1 className="text-2xl font-semibold">
         Sổ chi tiết vật liệu, dụng cụ, sản phẩm, hàng hóa (S2c-DNSN)
       </h1>

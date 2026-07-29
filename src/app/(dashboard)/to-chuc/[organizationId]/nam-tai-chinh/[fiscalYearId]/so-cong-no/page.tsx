@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getDebtPartnerBalances } from "@/lib/debt";
 import { CreateDebtPartnerForm } from "@/components/debt/create-debt-partner-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -28,6 +29,7 @@ export default async function DebtLedgerListPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}`} />
       <h1 className="text-2xl font-semibold">Sổ chi tiết thanh toán công nợ (S4a-DNSN)</h1>
 
       <Card>

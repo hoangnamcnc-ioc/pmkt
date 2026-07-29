@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { UserRowActions } from "@/components/admin/user-row-actions";
+import { BackLink } from "@/components/ui/back-link";
 
 export default async function AdminPage() {
   const admin = await requireSuperAdmin();
@@ -35,6 +36,7 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-6">
+      <BackLink href="/to-chuc" />
       <div>
         <h1 className="text-2xl font-semibold">Quản trị hệ thống</h1>
         <p className="text-sm text-muted-foreground">

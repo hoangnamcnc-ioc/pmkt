@@ -3,6 +3,7 @@ import { requireFiscalYear } from "@/lib/fiscal-year";
 import { getFinancialPosition, getIncomeStatement } from "@/lib/financial-statements";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -41,6 +42,7 @@ export default async function FinancialStatementsPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}`} />
       <div>
         <h1 className="text-2xl font-semibold">Báo cáo tài chính</h1>
         <p className="text-sm text-muted-foreground">Năm tài chính {fiscalYear.label}</p>

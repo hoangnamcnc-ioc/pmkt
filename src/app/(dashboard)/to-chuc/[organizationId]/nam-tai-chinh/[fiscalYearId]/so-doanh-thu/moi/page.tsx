@@ -4,6 +4,7 @@ import { requireFiscalYear } from "@/lib/fiscal-year";
 import { prisma } from "@/lib/db";
 import { CreateEntryForm } from "@/components/revenue/create-entry-form";
 import { Card, CardContent } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 
 export default async function CreateRevenueEntryPage({
   params,
@@ -22,8 +23,11 @@ export default async function CreateRevenueEntryPage({
     orderBy: { sortOrder: "asc" },
   });
 
+  const backHref = `/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}/so-doanh-thu`;
+
   return (
     <div className="mx-auto max-w-lg space-y-6">
+      <BackLink href={backHref} />
       <h1 className="text-2xl font-semibold">Ghi nhận doanh thu</h1>
 
       {categories.length === 0 ? (

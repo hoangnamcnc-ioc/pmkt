@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 
 const LEDGER_FORM_LABELS: Record<string, string> = {
   "S1-DNSN": "Sổ doanh thu bán hàng hóa, dịch vụ",
@@ -71,6 +72,7 @@ export default async function FiscalYearDetailPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}`} />
       <div>
         <p className="text-sm text-muted-foreground">
           {membership.organization.name}

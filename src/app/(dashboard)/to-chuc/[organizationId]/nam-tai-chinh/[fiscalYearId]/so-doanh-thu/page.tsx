@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getObligationLedger } from "@/lib/tax-obligation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -31,28 +32,31 @@ export default async function RevenueLedgerPage({
   const apiBase = `/api/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}/so-doanh-thu`;
 
   const header = (
-    <div className="flex items-center justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold">
-          Sổ doanh thu bán hàng hóa, dịch vụ ({caseConfig.revenueLedgerForm})
-        </h1>
-        <p className="text-sm text-muted-foreground">{caseConfig.label}</p>
+    <>
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}`} />
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">
+            Sổ doanh thu bán hàng hóa, dịch vụ ({caseConfig.revenueLedgerForm})
+          </h1>
+          <p className="text-sm text-muted-foreground">{caseConfig.label}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" nativeButton={false} render={<a href={`${apiBase}/xlsx`} />}>
+            Tải Excel
+          </Button>
+          <Button variant="outline" nativeButton={false} render={<a href={`${apiBase}/pdf`} />}>
+            Tải PDF
+          </Button>
+          <Button variant="outline" nativeButton={false} render={<Link href={`${base}/danh-muc`} />}>
+            Danh mục nhóm
+          </Button>
+          <Button nativeButton={false} render={<Link href={`${base}/moi`} />}>
+            + Ghi nhận doanh thu
+          </Button>
+        </div>
       </div>
-      <div className="flex gap-2">
-        <Button variant="outline" nativeButton={false} render={<a href={`${apiBase}/xlsx`} />}>
-          Tải Excel
-        </Button>
-        <Button variant="outline" nativeButton={false} render={<a href={`${apiBase}/pdf`} />}>
-          Tải PDF
-        </Button>
-        <Button variant="outline" nativeButton={false} render={<Link href={`${base}/danh-muc`} />}>
-          Danh mục nhóm
-        </Button>
-        <Button nativeButton={false} render={<Link href={`${base}/moi`} />}>
-          + Ghi nhận doanh thu
-        </Button>
-      </div>
-    </div>
+    </>
   );
 
   if (caseConfig.article === 5) {

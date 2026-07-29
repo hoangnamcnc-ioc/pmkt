@@ -3,6 +3,7 @@ import { requireFiscalYear } from "@/lib/fiscal-year";
 import { prisma } from "@/lib/db";
 import { CreateCategoryForm } from "@/components/revenue/create-category-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -34,6 +35,7 @@ export default async function RevenueCategoriesPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}/so-doanh-thu`} />
       <h1 className="text-2xl font-semibold">Danh mục nhóm hàng hóa/dịch vụ/ngành nghề</h1>
 
       <Card>

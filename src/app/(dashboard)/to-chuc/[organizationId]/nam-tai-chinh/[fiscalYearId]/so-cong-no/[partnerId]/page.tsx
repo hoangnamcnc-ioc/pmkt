@@ -5,6 +5,7 @@ import { getDebtLedger } from "@/lib/debt";
 import { CreateDebtEntryForm } from "@/components/debt/create-debt-entry-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -31,6 +32,7 @@ export default async function DebtPartnerLedgerPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}/so-cong-no`} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{partner.name}</h1>

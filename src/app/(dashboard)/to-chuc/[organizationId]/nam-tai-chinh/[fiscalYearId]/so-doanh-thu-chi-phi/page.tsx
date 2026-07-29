@@ -5,6 +5,7 @@ import { getRevenueExpenseLedger, EXPENSE_CATEGORY_LABELS } from "@/lib/revenue-
 import { SetCitRateForm } from "@/components/revenue-expense/set-cit-rate-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -32,6 +33,7 @@ export default async function RevenueExpenseLedgerPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}`} />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Sổ chi tiết doanh thu, chi phí (S2b-DNSN)</h1>
         <div className="flex gap-2">

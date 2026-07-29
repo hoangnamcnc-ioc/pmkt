@@ -4,6 +4,7 @@ import { requireFiscalYear } from "@/lib/fiscal-year";
 import { OpeningBalancesForm } from "@/components/fiscal-year/opening-balances-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import { VatMethod } from "@/generated/prisma/enums";
 
 export default async function OpeningBalancesPage({
@@ -20,6 +21,7 @@ export default async function OpeningBalancesPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}`} />
       <div>
         <h1 className="text-2xl font-semibold">Số dư đầu kỳ (Điều 11)</h1>
         <p className="text-sm text-muted-foreground">

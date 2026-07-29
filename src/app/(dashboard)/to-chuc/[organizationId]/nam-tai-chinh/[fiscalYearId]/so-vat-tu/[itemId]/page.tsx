@@ -6,6 +6,7 @@ import { OpeningBalanceForm } from "@/components/inventory/opening-balance-form"
 import { CreateInventoryVoucherForm } from "@/components/inventory/create-inventory-voucher-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
 import {
   Table,
   TableBody,
@@ -43,6 +44,7 @@ export default async function InventoryItemLedgerPage({
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/to-chuc/${organizationId}/nam-tai-chinh/${fiscalYearId}/so-vat-tu`} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{item.name}</h1>
