@@ -11,12 +11,14 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  isSuperAdmin  Boolean  @default(false) // Quản trị toàn hệ thống — xem/khóa/xóa mọi tài khoản
+  isLocked      Boolean  @default(false) // Bị quản trị viên khóa — không đăng nhập/dùng được nữa
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   memberships Membership[]
 }

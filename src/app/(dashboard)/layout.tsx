@@ -18,6 +18,11 @@ export default async function DashboardLayout({
             Kế toán DNSN
           </Link>
           <div className="flex items-center gap-3">
+            {user.isSuperAdmin && (
+              <Link href="/quan-tri" className="text-sm text-muted-foreground hover:text-foreground">
+                Quản trị
+              </Link>
+            )}
             <span className="text-sm text-muted-foreground">{user.name}</span>
             <form action={logOutAction}>
               <Button type="submit" variant="outline" size="sm">

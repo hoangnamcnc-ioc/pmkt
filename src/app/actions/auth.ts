@@ -87,6 +87,10 @@ export async function logInAction(
     return { error: "Email hoặc mật khẩu không đúng" };
   }
 
+  if (user.isLocked) {
+    return { error: "Tài khoản của bạn đã bị khóa" };
+  }
+
   await createSession({ userId: user.id });
   redirect("/to-chuc");
 }
